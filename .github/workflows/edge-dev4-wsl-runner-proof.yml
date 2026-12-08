@@ -1,0 +1,8 @@
+name: edge-dev4 WSL runner proof
+on: push
+jobs:
+  proof:
+    runs-on: [self-hosted, Linux, X64, ai-devops-linux]
+    timeout-minutes: 10
+    steps:
+      - run: echo "runner=$RUNNER_NAME host=$(hostname)"; uname -a
