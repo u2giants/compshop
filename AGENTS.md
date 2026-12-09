@@ -402,7 +402,7 @@ Real deployment path:
 1. Commit to `main`.
 2. Push to GitHub.
 3. GitHub Actions workflow `Deploy to Coolify` (`.github/workflows/deploy.yml`) runs on `workflow_dispatch` or on pushes to `main` that touch `selfhost/compose.supabase.yml`, `selfhost/Dockerfile.frontend`, `selfhost/nginx.conf`, `supabase/functions/**`, `src/**`, `package.json`, `bun.lockb`, `package-lock.json`, or the workflow itself.
-4. The workflow uses GitHub Secrets `COOLIFY_BASE_URL` and `COOLIFY_TOKEN`, queries `/api/v1/resources`, finds the production Supabase service and frontend app by resource name/domain, stops stale historical frontend apps named `compshop:main`, and calls `/api/v1/deploy?uuid=...`.
+4. The workflow uses GitHub Secrets `COOLIFY_BASE_URL` and `COOLIFY_TOKEN`, queries `/api/v1/resources`, finds the production Supabase service and frontend app by resource name/domain, stops stale historical frontend apps named `compshop:main`, and calls `POST /api/v1/deploy?uuid=...`.
 5. Supabase deploys only when `selfhost/compose.supabase.yml` or `supabase/functions/**` changed. The frontend deploys for app/package/nginx/workflow changes or manual workflow dispatch.
 6. Before frontend deploy, the workflow pins the Coolify app to `GITHUB_SHA` and updates `VITE_COMMIT_HASH` and `VITE_COMMIT_DATE` so the top bar shows the live commit stamp.
 

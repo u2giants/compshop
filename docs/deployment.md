@@ -47,7 +47,7 @@ If you change an env var in Coolify (not in the compose file), trigger a manual
 redeploy from the Coolify UI or via:
 
 ```bash
-curl -X GET "https://coolify.comp.designflow.app/api/v1/deploy?uuid=lc7f483hklyq89eej67idpbx" \
+curl -X POST "https://coolify.comp.designflow.app/api/v1/deploy?uuid=lc7f483hklyq89eej67idpbx" \
   -H "Authorization: Bearer $COOLIFY_TOKEN"
 ```
 
