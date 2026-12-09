@@ -163,7 +163,7 @@ jobs:
 
           if deploy_supabase:
               print(f"Deploying Supabase stack UUID: {supabase_uuid}")
-              result = curl(f"{base}/api/v1/deploy?uuid={supabase_uuid}", "-H", auth)
+              result = curl("-X", "POST", f"{base}/api/v1/deploy?uuid={supabase_uuid}", "-H", auth)
               print("Supabase deploy response:", result[:300])
           else:
               print("Skipping Supabase deploy; no Supabase/compose changes detected")
@@ -220,7 +220,7 @@ jobs:
               print("Frontend build stamp env response:", env_result[:300])
 
           print(f"Deploying frontend UUID: {frontend_uuid}")
-          result = curl(f"{base}/api/v1/deploy?uuid={frontend_uuid}&force=true", "-H", auth)
+          result = curl("-X", "POST", f"{base}/api/v1/deploy?uuid={frontend_uuid}&force=true", "-H", auth)
           print("Frontend deploy response:", result[:300])
 
           print("Done.")
