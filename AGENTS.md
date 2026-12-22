@@ -1,5 +1,7 @@
 # CompShop Agent Guide
 
+**Ask staff only in a shared group chat (owner rule, 2026-12-22).** An AI never messages a staff member privately. It asks in the Teams group with that person, Albert and Albert's Claude, named `<Name>+Claude+Albert`. This grants no permission to send. [Full rule](https://github.com/popcre/shared-db/blob/main/docs/business-rules/company-operations-and-systems-of-record.md#ops-10-ai-asks-staff-only-in-a-shared-group-chat).
+
 ## Project summary
 
 CompShop is a React + TypeScript PWA for POP Creations sourcing teams to capture, organize, annotate, and bulk-edit trade-show and buying-trip photos. The app runs against a self-hosted Supabase stack, uses private Storage signed URLs and IndexedDB for weak-network/offline workflows, and the outcome that matters is reliable photo capture and retrieval during China/Hong Kong sourcing trips.
