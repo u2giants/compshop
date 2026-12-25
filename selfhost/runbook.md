@@ -167,45 +167,36 @@ Numbers should match the source counts that script `02-export-data.sh` printed.
 
 ---
 
-## Phase 5 — Configure Authentik SSO (15 min)
+## Phase 5 — Configure Microsoft sign-in (15 min)
 
-Authentik is the identity provider that sits in front of all apps. The "Sign in with Microsoft" button on the CompShop login page routes through Authentik, not directly to Azure AD.
+The "Continue with Microsoft" button on the CompShop login page goes directly to Microsoft through Supabase GoTrue's `azure` provider. Nothing sits in between.
 
-### 5a. Create the CompShop OAuth2 provider in Authentik
+> Do not set up Authentik. It is mothballed until further notice, and Microsoft 365 is the company single sign-on ([owner ruling, 2026-12-24](https://github.com/popcre/ai-devops/blob/main/docs/owner-rulings.md#2026-12-24--microsoft-365-is-the-company-single-sign-on-authentik-is-mothballed)).
 
-1. Log in to Authentik admin at `https://auth.designflow.app/if/admin/`
-2. **Applications → Providers → Create → OAuth2/OpenID Provider**
-3. Fill in:
-   - Name: `CompShop`
-   - Authorization flow: `default-provider-authorization-implicit-consent`
-   - Redirect URI: `https://api.comp.designflow.app/auth/v1/callback`
-4. **Critical — before saving**, set:
-   - **Signing Key**: `authentik Internal JWT Certificate`
-   - **Property Mappings**: select `openid`, `email`, and `profile` (all three required — missing any causes `insufficient_scope` error)
-5. Save. Copy the **Client ID** and **Client Secret** — you'll need them for Coolify env vars.
+### 5a. Set up the Azure app registration
 
-### 5b. Create the Application
+1. In the Microsoft Entra admin center, open **App registrations** and create (or open) the CompShop registration
+2. Supported account types: choose the option that permits the POP Creations tenant **and** invited external Microsoft personal/work accounts
+3. Add a **Web** redirect URI: `https://api.comp.designflow.app/auth/v1/callback`
+4. Create a client secret. Copy the **Application (client) ID** and the **secret value** — you'll need them for Coolify env vars.
 
-1. **Applications → Applications → Create**
-2. Name: `CompShop`, Slug: `compshop`
-3. Provider: select the provider you just created
-4. Save
+### 5b. Set the env vars in Coolify
 
-### 5c. Add env vars to Coolify
-
-In Coolify → compshop resource → Environment Variables, add:
+In Coolify → compshop resource → Environment Variables, set:
 
 ```
-GOTRUE_EXTERNAL_OPENIDCONNECT_ENABLED=true
-GOTRUE_EXTERNAL_OPENIDCONNECT_CLIENT_ID=<client id from 5a>
-GOTRUE_EXTERNAL_OPENIDCONNECT_SECRET=<client secret from 5a>
-GOTRUE_EXTERNAL_OPENIDCONNECT_REDIRECT_URI=https://api.comp.designflow.app/auth/v1/callback
-GOTRUE_EXTERNAL_OPENIDCONNECT_URL=https://auth.designflow.app/application/o/compshop/
+GOTRUE_EXTERNAL_AZURE_ENABLED=true
+GOTRUE_EXTERNAL_AZURE_CLIENT_ID=<application (client) ID from 5a>
+GOTRUE_EXTERNAL_AZURE_SECRET=<client secret value from 5a>
+GOTRUE_EXTERNAL_AZURE_REDIRECT_URI=https://api.comp.designflow.app/auth/v1/callback
+GOTRUE_EXTERNAL_KEYCLOAK_ENABLED=false
 ```
 
-Redeploy the Supabase stack after saving.
+The last line keeps the old Authentik bridge off. Redeploy the Supabase stack after saving.
 
-> **Every app** that uses Authentik SSO needs its own OAuth2 provider + application pair in Authentik, each with the same signing key and scope mappings. See `docs/authentik.md` for LDAP and other Authentik configuration.
+### 5c. Who gets access
+
+Signing in with Microsoft does not by itself grant access to CompShop. Access is decided by CompShop's own approval rules. See `docs/configuration.md` § Microsoft OAuth, which is the current reference for this setup.
 
 ---
 

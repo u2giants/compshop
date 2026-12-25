@@ -40,7 +40,7 @@ Historical or narrow docs:
 
 - `selfhost.md` and `selfhost/runbook.md` are migration history and operational reference. Do not load them for routine app work.
 - `docs/offline-pwa-plan.md` is a planning/audit document for offline improvements. Load only for offline/PWA roadmap work or upload-durability follow-up.
-- `docs/authentik.md` is for Authentik identity-provider administration, not ordinary app auth UI work.
+- `docs/authentik.md` is historical. Authentik is mothballed until further notice and Microsoft 365 is the company single sign-on ([owner ruling, 2026-12-24](https://github.com/popcre/ai-devops/blob/main/docs/owner-rulings.md#2026-12-24--microsoft-365-is-the-company-single-sign-on-authentik-is-mothballed)). Do not connect CompShop to it; for current sign-in setup read `docs/configuration.md`.
 
 ## Repository structure
 
