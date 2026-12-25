@@ -1,14 +1,27 @@
-# Authentik — Identity Provider Configuration
+# Authentik — mothballed (historical reference only)
 
-Authentik runs at `https://auth.designflow.app` (self-hosted on the Tencent Cloud VPS via Coolify).
-It is the single identity provider for all apps: CompShop, Twenty CRM, HiClaw, PopDAM, and Coolify itself.
+> **Do not use this document to set up sign-in.** Authentik is mothballed until
+> further notice, and Microsoft 365 is the company single sign-on
+> ([owner ruling, 2026-12-24](https://github.com/popcre/ai-devops/blob/main/docs/owner-rulings.md#2026-12-24--microsoft-365-is-the-company-single-sign-on-authentik-is-mothballed)).
+> Do not connect any app to Authentik, turn it back on, or recommend it without a
+> new owner ruling.
+>
+> CompShop signs users in with Microsoft and Google directly, plus email. The
+> current setup is in [configuration.md](configuration.md#microsoft-oauth). The old
+> Authentik bridge (`keycloak` provider and `oidc-compat` service) is kept but off.
+>
+> Everything below describes an earlier setup that is no longer in use. It is kept for
+> reference and is not maintained.
+
+Authentik was set up at `https://auth.designflow.app` (self-hosted on the Tencent Cloud VPS via Coolify).
+It was intended as the single identity provider for CompShop, Twenty CRM, HiClaw, PopDAM, and Coolify itself.
 
 Admin UI: `https://auth.designflow.app/if/admin/`  
 API base: `https://auth.designflow.app/api/v3/`
 
 ---
 
-## Login methods (all four must be configured)
+## Login methods (historical)
 
 | Method | How it works | Who can use it |
 |---|---|---|
@@ -21,7 +34,7 @@ Users who authenticate via LDAP or local credentials use the username + password
 
 ---
 
-## LDAP Source (Active Directory)
+## LDAP Source (Active Directory) (historical)
 
 The AD is shared with Isaac Morris (a much larger company). **The scope must be restricted** or Authentik will sync thousands of Isaac Morris accounts.
 
@@ -47,16 +60,16 @@ curl -X POST https://auth.designflow.app/api/v3/sources/ldap/active-directory/sy
 
 ---
 
-## OAuth2 Providers — required settings for every app
+## OAuth2 Providers (historical)
 
-Every application that uses Authentik SSO needs its own OAuth2/OpenID provider. **Two settings are mandatory** — missing either one causes an `insufficient_scope` error in the app:
+Every application that used Authentik SSO needed its own OAuth2/OpenID provider. **Two settings were mandatory** — missing either one caused an `insufficient_scope` error in the app:
 
 | Setting | Required value |
 |---|---|
 | **Property mappings** | `openid`, `email`, `profile` (all three must be attached) |
 | **Signing key** | `authentik Internal JWT Certificate` |
 
-Current providers and their application assignments:
+Providers and their application assignments before Authentik was mothballed:
 
 | Provider | App | Notes |
 |---|---|---|
@@ -67,16 +80,16 @@ Current providers and their application assignments:
 | PopDAM | PopDAM | |
 | Coolify | Coolify | |
 
-When creating a new provider:
+How a provider was created (do not create new ones):
 1. Authentik admin → **Applications → Providers → Create → OAuth2/OpenID Provider**
 2. Set signing key and all three scope mappings before saving
 3. Create the Application and link it to the provider
 
 ---
 
-## Branding
+## Branding (historical)
 
-A version string is injected into every Authentik screen via **System → Brands → default → Custom CSS**:
+A version string was injected into every Authentik screen via **System → Brands → default → Custom CSS**:
 
 ```css
 body::after {
@@ -93,9 +106,9 @@ body::after {
 }
 ```
 
-**Update this string whenever you make configuration changes to Authentik**, so anyone looking at a login screen can tell what version of config is running.
+This string was updated with every Authentik configuration change, so anyone looking at a login screen could tell what version of config was running.
 
-To update via API:
+It was updated via API:
 ```bash
 curl -X PATCH https://auth.designflow.app/api/v3/core/brands/9f76e935-5c44-4ea4-a15c-1254c7cdac0e/ \
   -H "Authorization: Bearer <api-token>" \
@@ -105,7 +118,7 @@ curl -X PATCH https://auth.designflow.app/api/v3/core/brands/9f76e935-5c44-4ea4-
 
 ---
 
-## API access
+## API access (historical)
 
 A long-lived admin API token exists for `akadmin`. Store it in your password manager — do not hardcode it in scripts committed to this repo.
 
@@ -119,9 +132,9 @@ print(Token.objects.get(user__username='akadmin', expires__isnull=True).key)
 
 ---
 
-## VPS access
+## VPS access (historical)
 
-Authentik runs as containers managed by Coolify on the Tencent Cloud VPS.
+Authentik was deployed as containers managed by Coolify on the Tencent Cloud VPS.
 
 | | Value |
 |---|---|
