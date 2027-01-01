@@ -65,6 +65,7 @@ Critical for use in China where latency is 200–500ms per round-trip. The app:
 | [docs/development.md](docs/development.md) | Local setup, build, test, debug |
 | [docs/configuration.md](docs/configuration.md) | Environment variables, config reference |
 | [docs/deployment.md](docs/deployment.md) | Deploy workflow, Coolify, releases |
+| [docs/tencent-cos-migration.md](docs/tencent-cos-migration.md) | Live Tencent Cloud COS storage in Shanghai (`ap-shanghai`), settings, and rollback |
 | [docs/1password.md](docs/1password.md) | 1Password access — MCP server and `op` CLI for secrets |
 | [docs/wechat-sso-playbook.md](docs/wechat-sso-playbook.md) | How to add WeChat login (and how CompShop did) |
 | [docs/wechat-sso-postmortem.md](docs/wechat-sso-postmortem.md) | What broke behind “Edge Function returned a non-2xx status code” and the fix |

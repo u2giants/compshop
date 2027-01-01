@@ -39,9 +39,11 @@ frontend with `force=true`, and stops stale historical frontend apps named
 
 Production currently runs from the Coolify service `supabase-compshop`. The repo still
 keeps `selfhost/compose.supabase.yml` as the self-hosting/deploy reference, but the live
-service includes Coolify-template containers such as MinIO, Supavisor, analytics, and
-vector. The workflow deploys this service only when `selfhost/compose.supabase.yml` or
-`supabase/functions/**` changes.
+service uses Coolify-template containers with `supabase-storage` pointed at Tencent Cloud
+COS in Shanghai (`compshop-1422731730`; see `docs/tencent-cos-migration.md`) and mounts
+`selfhost/cos-delete-md5.cjs` at `/opt/cos-delete-md5.cjs`. Local MinIO remains on the
+host for rollback. The workflow deploys this service only when
+`selfhost/compose.supabase.yml` or `supabase/functions/**` changes.
 
 If you change an env var in Coolify (not in the compose file), trigger a manual
 redeploy from the Coolify UI or via:

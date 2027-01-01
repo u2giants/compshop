@@ -49,7 +49,7 @@ uses Coolify-template containers including MinIO, Supavisor, analytics, and vect
 | `supabase-rest-lc7f483hklyq89eej67idpbx` | `postgrest/postgrest:v14.6` | REST API |
 | `realtime-dev-lc7f483hklyq89eej67idpbx` | `supabase/realtime:v2.76.5` | WebSocket subscriptions |
 | `supabase-storage-lc7f483hklyq89eej67idpbx` | `supabase/storage-api:v1.44.2` | File storage API |
-| `supabase-minio-lc7f483hklyq89eej67idpbx` | `ghcr.io/coollabsio/minio:RELEASE.2025-10-15T17-29-55Z` | Object storage backend |
+| `supabase-minio-lc7f483hklyq89eej67idpbx` | `ghcr.io/coollabsio/minio:RELEASE.2025-10-15T17-29-55Z` | Former local object storage (retained for rollback after 2026-12-31 Tencent COS cutover) |
 | `imgproxy-lc7f483hklyq89eej67idpbx` | `darthsim/imgproxy:v3.30.1` | On-the-fly image resizing |
 | `supabase-edge-functions-lc7f483hklyq89eej67idpbx` | `supabase/edge-runtime:v1.71.2` | Deno edge functions |
 | `supabase-kong-lc7f483hklyq89eej67idpbx` | `kong/kong:3.9.1` | Internal API gateway |
@@ -157,12 +157,17 @@ window.
 
 ## Storage layout
 
-The live Storage API uses private buckets and signed URLs. After the 2026-06-14
-migration, production MinIO contains a mixed historical layout: some objects are stored as
-raw `bucket/name` keys and others as `bucket/name/version` keys. This is expected for the
-current data set. Storage audits must check both possible keys and compare object sizes
-against `storage.objects`; a versioned-key-only audit produces false missing-file
-reports.
+The live Storage API uses private buckets (`photos`) and public buckets (`retailer-logos`)
+backed by Tencent Cloud COS in Shanghai (`compshop-1422731730`, `ap-shanghai`,
+`https://cos.ap-shanghai.myqcloud.com`, virtual-hosted style). See
+`docs/tencent-cos-migration.md` for full settings, the `selfhost/cos-delete-md5.cjs`
+Content-MD5 preload hook required for Tencent COS multi-object deletes, and rollback
+steps.
+
+Historical objects migrated from MinIO on 2026-12-31 were normalized to their exact
+versioned `storage-single-tenant/<bucket>/<name>/<version>` keys in Tencent COS (all
+2,006 DB rows verified against COS byte sizes). The former local MinIO copy remains on
+the Hong Kong VPS for rollback (with its historical mixed raw/versioned layout).
 
 ## Offline upload queue
 

@@ -118,10 +118,21 @@ Used for password reset, magic link, and invite emails.
 
 ### Storage
 
-| Variable | Default | Notes |
-|----------|---------|-------|
-| `STORAGE_BACKEND` | `file` | Stores files on the Docker volume `storage-data` |
-| `FILE_SIZE_LIMIT` | `52428800` | 50 MB per upload |
+Production storage runs on Tencent Cloud COS in Shanghai (`compshop-1422731730`,
+`ap-shanghai`). Full setup and rollback details live in `docs/tencent-cos-migration.md`;
+scoped credentials live in 1Password item `yul7s3k2p3urs7kui76cjp7m7m`.
+
+| Variable | Live value / default | Notes |
+|----------|----------------------|-------|
+| `STORAGE_BACKEND` | `s3` | Uses the S3 adapter against Tencent Cloud COS |
+| `STORAGE_S3_BUCKET` | `compshop-1422731730` | Private single-zone Shanghai COS bucket |
+| `STORAGE_S3_ENDPOINT` | `https://cos.ap-shanghai.myqcloud.com` | Regional Shanghai COS endpoint |
+| `STORAGE_S3_REGION` | `ap-shanghai` | Tencent Cloud Shanghai region |
+| `STORAGE_S3_FORCE_PATH_STYLE` | `false` | Required by Tencent COS buckets created after 2024-01-01 |
+| `STORAGE_S3_DISABLE_CHECKSUM` | `true` | Sets AWS SDK v3 checksum calculation/validation to `WHEN_REQUIRED` for COS compatibility |
+| `COS_ACCESS_KEY_ID` / `COS_SECRET_ACCESS_KEY` | Coolify secret | Mapped to `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` on `supabase-storage` (`compshop-app` sub-user) |
+| `NODE_OPTIONS` | `--require /opt/cos-delete-md5.cjs` | Preloads `selfhost/cos-delete-md5.cjs` so `DeleteObjectsCommand` sends `Content-MD5` required by Tencent COS |
+| `FILE_SIZE_LIMIT` | `52428800` | 50 MB per upload (live container sets `UPLOAD_FILE_SIZE_LIMIT=524288000`) |
 | `S3_PROTOCOL_ACCESS_KEY_ID` | placeholder | Required by the pinned Storage API config if S3 protocol support is enabled |
 | `S3_PROTOCOL_ACCESS_KEY_SECRET` | placeholder | Required by the pinned Storage API config if S3 protocol support is enabled |
 
