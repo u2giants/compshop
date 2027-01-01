@@ -10,7 +10,7 @@ read-when: "Configuring, auditing, troubleshooting, or rolling back CompShop pro
 Production storage for CompShop (`supabase-storage` in Coolify service `supabase-compshop`,
 UUID `lc7f483hklyq89eej67idpbx`) since 2026-12-31. Files live in mainland China
 (`ap-shanghai`) and are served through `https://api.comp.designflow.app/storage/v1/...`
-from the Hong Kong CN2 GIA VPS (`185.194.148.230`).
+from the Hong Kong CN2 GIA VPS.
 
 - Bucket: `compshop-1422731730`, region `ap-shanghai`, private read/write, single-zone,
   global acceleration off.
