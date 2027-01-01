@@ -142,6 +142,7 @@ Purpose: prevent AI agents from scattering project logic into unrelated framewor
 | Add or change env var | `.env.example`, `selfhost/.env.example`, `selfhost/.env.frontend.example`, `docs/configuration.md`, `docs/deployment.md` if deploy steps change | Production `.env` values in git |
 | Change deployment pipeline | `.github/workflows/deploy.yml`, `.github/workflows/coolify-audit.yml`, `selfhost/compose.supabase.yml`, `selfhost/Dockerfile.frontend`, `docs/deployment.md` | App source unless deploy behavior requires it |
 | Change Backrest backup hook or local dump retention | `selfhost/backrest/pre-backup.sh`, `docs/deployment.md` | Host-only `/opt/backrest/scripts/pre-backup.sh` as final source of truth |
+| Change object storage backend / Tencent COS | `docs/tencent-cos-migration.md`, `selfhost/cos-delete-md5.cjs`, `selfhost/.env.example`, `docs/configuration.md`, Coolify service `lc7f483hklyq89eej67idpbx` | Do not remove `cos-delete-md5.cjs` or set `STORAGE_S3_FORCE_PATH_STYLE=true` on Tencent COS |
 | Change PWA/Capacitor behavior | `vite.config.ts`, `capacitor.config.ts`, `public/`, `docs/development.md` or `docs/deployment.md` as appropriate | Supabase migrations |
 | Update documentation routing | `AGENTS.md`, `README.md`, affected doc under `docs/`, folder README if relevant | Source files except to verify facts |
 
@@ -161,7 +162,8 @@ Purpose: prevent AI agents from scattering project logic into unrelated framewor
 | App roles | `admin`, `user`, `store_readonly`, `china_readonly` | `supabase/migrations/20260420075829_*.sql`, `src/integrations/supabase/types.ts` | Do not rename casually; used by RLS/auth UI. |
 | Storage bucket | `photos` | `supabase/migrations/20260212171102_*.sql` | Private bucket; use signed URLs. |
 | Storage bucket | `retailer-logos` | `supabase/migrations/20260213005958_*.sql` | Public bucket. |
-| Storage object layout | Raw `bucket/name` and versioned `bucket/name/version` keys | Production MinIO/storage volume | 2026-06-14 audit found all 2,006 DB storage rows backed by a raw or versioned object; do not require only versioned keys. |
+| Object storage backend | `compshop-1422731730` (`ap-shanghai`, Tencent Cloud COS) | `docs/tencent-cos-migration.md`, Coolify service `lc7f483hklyq89eej67idpbx` | Live since 2026-12-31. Key in 1Password item `yul7s3k2p3urs7kui76cjp7m7m`. Preload hook `selfhost/cos-delete-md5.cjs` supplies `Content-MD5` for bulk deletes. |
+| Storage object layout | Versioned `storage-single-tenant/<bucket>/<name>/<version>` keys | Tencent Cloud COS `compshop-1422731730` | All 2,006 DB storage rows exist at their exact versioned key in COS; former MinIO rollback volume keeps the legacy mixed layout. |
 | Domestic trips | `shopping_trips` | `supabase/migrations/`, `src/integrations/supabase/types.ts` | Main domestic/store shopping trip table. |
 | Asia trips | `china_trips` | `supabase/migrations/`, `src/integrations/supabase/types.ts` | China/Hong Kong trip table; `venue_type` includes `canton_fair`, `factory_visit`, `booth_visit`. |
 | Photos | `photos`, `china_photos` | `supabase/migrations/`, `src/integrations/supabase/types.ts` | Domestic and Asia photo records. |
@@ -181,7 +183,7 @@ Purpose: prevent AI agents from scattering project logic into unrelated framewor
 | `supabase-storage-lc7f483hklyq89eej67idpbx` | Supabase Storage API | Coolify service | `lc7f483hklyq89eej67idpbx` | `supabase/storage-api:v1.44.2` |
 | `supabase-kong-lc7f483hklyq89eej67idpbx` | Internal Supabase API gateway | Coolify service | `lc7f483hklyq89eej67idpbx` | `kong/kong:3.9.1` |
 | `compshop-api-proxy` | Public proxy from `api.comp.designflow.app` to the current Kong container | Docker/nginx on host | Outside Coolify app UUID | `nginx` |
-| `supabase-minio-lc7f483hklyq89eej67idpbx` | Object storage backend for Supabase Storage | Coolify service | `lc7f483hklyq89eej67idpbx` | `ghcr.io/coollabsio/minio:RELEASE.2025-10-15T17-29-55Z` |
+| `supabase-minio-lc7f483hklyq89eej67idpbx` | Former local object storage (retained for rollback after 2026-12-31 Tencent COS cutover) | Coolify service | `lc7f483hklyq89eej67idpbx` | `ghcr.io/coollabsio/minio:RELEASE.2025-10-15T17-29-55Z` |
 | `imgproxy-lc7f483hklyq89eej67idpbx` | Image transforms/thumbnails | Coolify service | `lc7f483hklyq89eej67idpbx` | `darthsim/imgproxy:v3.30.1` |
 | `supabase-edge-functions-lc7f483hklyq89eej67idpbx` | Deno edge functions | Coolify service | `lc7f483hklyq89eej67idpbx` | `supabase/edge-runtime:v1.71.2` |
 | `supabase-studio-lc7f483hklyq89eej67idpbx` | Supabase Studio | Coolify service | `lc7f483hklyq89eej67idpbx` | `supabase/studio:2026.03.16-sha-5528817` |
@@ -289,19 +291,33 @@ The 2026-06-14 migration moved production to the new Coolify-managed Supabase se
 Do not change because:
 Assuming production only has the repo-compose service names can make DB, storage, or auth repairs target the old or wrong containers.
 
-### Storage objects can be raw or versioned keys
+### Legacy MinIO rollback data has mixed raw and versioned keys
 
 Looks like:
-Every Supabase Storage object should exist only at `bucket/name/version` in MinIO.
+Every object on the legacy MinIO volume should exist only at `bucket/name/version`.
 
 Actually:
-The 2026-06-14 migration audit found 2,006 `storage.objects` rows backed by files: 1,416 as raw `bucket/name` objects and 590 as versioned `bucket/name/version` objects. Public signed fetches work through the Storage API for both layouts, and the exact old physical storage tree is also preserved in the new MinIO data.
+On live Tencent Cloud COS (`compshop-1422731730`), all 2,006 `storage.objects` rows are normalized to their exact `storage-single-tenant/<bucket>/<name>/<version>` keys (`supabase/storage-api` always fetches `<tenant>/<bucket>/<name>/<version>`). On the former local MinIO rollback volume, 1,416 older objects also have unversioned `bucket/name` keys that shadowed `<name>/<version>` in MinIO `ListObjectsV2` while direct versioned GETs still resolved.
 
 Why:
-The migration preserved mixed historical Storage layouts from the old stack. A strict versioned-key-only audit reports false missing files.
+The 2026-06-14 MinIO migration preserved mixed historical layouts; the 2026-12-31 Tencent COS migration normalized every object in COS to its exact DB versioned key.
 
 Do not change because:
-Deleting or rewriting the raw objects can break access to older uploads and removes a recovery path. Audit storage by checking raw or versioned key presence and size.
+If inspecting or rolling back to local MinIO, audit by checking both raw and versioned keys rather than relying on MinIO `ListObjectsV2` alone.
+
+### Tencent COS requires a Content-MD5 preload hook on `supabase-storage`
+
+Looks like:
+`NODE_OPTIONS=--require /opt/cos-delete-md5.cjs` and the read-only bind mount of `selfhost/cos-delete-md5.cjs` are unnecessary patches on `supabase-storage`.
+
+Actually:
+`@aws-sdk/client-s3` v3.1003.0 inside `supabase/storage-api:v1.44.2` sends `x-amz-checksum-crc32` instead of `Content-MD5` on `DeleteObjectsCommand` (`POST /?delete`), even with `STORAGE_S3_DISABLE_CHECKSUM=true`. Tencent COS rejects multi-object deletes with `Missing required header for this request: Content-MD5`.
+
+Why:
+The 20-line preload hook adds `Content-MD5` and strips the CRC32 headers only on `DeleteObjectsCommand`, allowing `supabase.storage.from(...).remove([...])` to work against Tencent COS without building a custom Storage API image.
+
+Do not change because:
+Removing the preload hook breaks photo and retailer-logo deletions in CompShop. See `docs/tencent-cos-migration.md`.
 
 ### Capacitor still points at Lovable URL
 
